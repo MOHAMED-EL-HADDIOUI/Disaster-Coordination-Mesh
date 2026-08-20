@@ -471,6 +471,19 @@
 .transport-radio { display: grid; width: 16px; height: 16px; flex: 0 0 auto; place-items: center; border: 1px solid hsl(var(--muted-foreground) / .6); border-radius: 50%; }
 .transport-radio span { width: 8px; height: 8px; border-radius: 50%; background: hsl(var(--primary)); }
 .settings-banner { background: hsl(var(--sidebar)); color: hsl(var(--sidebar-foreground)); padding: 22px; }
+.mesh-chip { display: inline-flex; align-items: center; border-radius: 5px; background: hsl(var(--muted)); padding: 4px 6px; color: hsl(var(--muted-foreground)); font: 500 9px var(--app-font-mono); }
+.mesh-topology { display: grid; gap: 8px; }
+.mesh-topology-node, .mesh-topology-link { display: flex; align-items: center; gap: 9px; border: 1px solid hsl(var(--border)); border-radius: 9px; padding: 11px 12px; font: 600 11px var(--app-font-mono); }
+.mesh-topology-node-current { border-color: hsl(var(--primary) / .55); background: hsl(var(--primary) / .09); color: hsl(var(--foreground)); }
+.mesh-topology-link { margin-left: 26px; color: hsl(var(--muted-foreground)); }
+.mesh-topology-link .status-dot { margin-left: auto; }
+.simulation-canvas { position: relative; min-height: 360px; overflow: hidden; border: 1px dashed hsl(var(--border)); border-radius: 12px; background: radial-gradient(circle at center, hsl(var(--secondary)), hsl(var(--card)) 62%); }
+.simulation-node { position: absolute; display: flex; width: 86px; transform: translate(-50%, -50%); flex-direction: column; align-items: center; gap: 5px; color: hsl(var(--muted-foreground)); font: 600 9px var(--app-font-mono); }
+.simulation-node::before { position: absolute; z-index: -1; top: 18px; left: 50%; width: 140px; height: 1px; content: ''; transform: rotate(28deg); transform-origin: left center; background: hsl(var(--accent) / .25); }
+.simulation-node-dot { display: grid; width: 34px; height: 34px; place-items: center; border: 1px solid hsl(var(--accent) / .5); border-radius: 50%; color: hsl(var(--accent)); background: hsl(var(--accent) / .12); }
+.simulation-node-origin .simulation-node-dot { border-color: hsl(var(--primary) / .7); color: hsl(var(--primary)); background: hsl(var(--primary) / .15); }
+.simulation-node-offline { opacity: .4; filter: grayscale(1); }
+.simulation-node small { color: hsl(var(--muted-foreground) / .8); font: 500 9px var(--app-font-sans); }
 
 @media (min-width: 768px) {
   .mesh-topbar { padding: 0 32px; }
