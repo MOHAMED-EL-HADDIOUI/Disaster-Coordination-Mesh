@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "Disaster Coordination Mesh"
+description = "An offline-first hyperlocal disaster response console for tracking responder availability, urgent requests, and message delivery across unreliable local transport."
+version = "1.0.0"
+id = "artifacts/disaster-mesh"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 26182
+
+[services.development]
+run = "pnpm --filter @workspace/disaster-mesh run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/disaster-mesh", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/disaster-mesh/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "26182"
+BASE_PATH = "/"

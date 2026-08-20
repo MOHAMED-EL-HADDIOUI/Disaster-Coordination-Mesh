@@ -1,6 +1,6 @@
-# [Project name]
+# Disaster Coordination Mesh
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+An offline-first hyperlocal disaster response console for coordinating requests, responders, and message handoffs when internet connectivity is unavailable.
 
 ## Run & Operate
 
@@ -22,23 +22,33 @@ _Replace the heading above with the project's name, and this line with one sente
 
 ## Where things live
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+- `artifacts/disaster-mesh/src/App.tsx` — local-first coordination UI and browser-persisted interaction model
+- `artifacts/disaster-mesh/src/index.css` — visual tokens and responsive styling
+- `artifacts/disaster-mesh/src/pages/` — shared scaffold pages and error fallback
+- `artifacts/api-server` — shared API service scaffold; not required by the current local-only MVP
 
 ## Architecture decisions
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
+- The first release is local-first and does not depend on a server or external integration.
+- Delivery states are intentionally explicit: local, queued, relayed, and acknowledged are not treated as interchangeable.
+- Browser persistence keeps the console usable during an outage and makes the prototype easy to exercise without real radio/SMS hardware.
 
 ## Product
 
-_Describe the high-level user-facing capabilities of this app once they exist._
+- Overview of urgent requests, responder proximity, message queue, and node health
+- Request creation, filtering, assignment, and status progression
+- Responder roster with availability toggles
+- Local message composition with simulated relay and handoff actions
+- Device identity, transport mode, sync, and safety settings
 
 ## User preferences
 
-_Populate as you build — explicit user instructions worth remembering across sessions._
+No additional preferences recorded.
 
 ## Gotchas
 
-_Populate as you build — sharp edges, "always run X before Y" rules._
+- This is a coordination aid, not a replacement for official emergency services or a guarantee of delivery.
+- Treat simulated transport as a UI/testing mode until a real SMS, Bluetooth, Wi-Fi Direct, or LoRa adapter is implemented and validated.
 
 ## Pointers
 

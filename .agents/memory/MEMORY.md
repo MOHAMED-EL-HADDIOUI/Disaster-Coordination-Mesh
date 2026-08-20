@@ -1,0 +1,1 @@
+- [Disaster mesh safety model](disaster-mesh-safety.md) — Preserve uncertainty across local, queued, relayed, and acknowledged transport states.
