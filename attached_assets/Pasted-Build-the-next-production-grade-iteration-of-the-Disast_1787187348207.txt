@@ -1,0 +1,494 @@
+Build the next production-grade iteration of the **Disaster Micro-Coordination Mesh** from the existing offline-first MVP.
+
+The goal is to evolve the current browser/local-storage prototype into a **real offline-capable coordination platform architecture**, while keeping the safety boundary explicit: simulated/local delivery must never be presented as confirmed real-world delivery.
+
+## Core objective
+
+Transform the current app into a modular **local-first communication mesh** with a transport abstraction layer that can support:
+
+* SMS
+* Bluetooth Low Energy
+* Wi-Fi Direct / local Wi-Fi
+* LoRa
+* Internet/IP when available
+
+The application must remain fully useful when there is **zero internet connectivity**.
+
+## 1. Architecture
+
+Refactor the codebase into clear modules:
+
+* `core/` — incidents, requests, responders, messages, priorities, statuses
+* `storage/` — local database/persistence abstraction
+* `mesh/` — node discovery, routing, relay, deduplication, TTL
+* `transport/` — pluggable transport adapters
+* `sync/` — reconciliation and conflict resolution
+* `security/` — device identity, signing, encryption abstractions
+* `ui/` — responder console and operational dashboards
+
+Create a clean `TransportAdapter` interface so transports can be added without changing business logic.
+
+Example conceptual interface:
+
+```ts
+interface TransportAdapter {
+  id: string
+  name: string
+  capabilities: TransportCapabilities
+  getStatus(): Promise<TransportStatus>
+  discoverPeers(): Promise<Peer[]>
+  send(message: MeshMessage, peer?: Peer): Promise<DeliveryAttempt>
+  receive(): AsyncIterable<MeshMessage>
+}
+```
+
+Implement **simulated adapters** first:
+
+* Local
+* Bluetooth Simulator
+* Wi-Fi Direct Simulator
+* LoRa Simulator
+* SMS Simulator
+
+Do not pretend that these simulators are real communications.
+
+## 2. Real mesh message model
+
+Create a durable message envelope containing:
+
+* `messageId`
+* `incidentId`
+* `originNodeId`
+* `senderNodeId`
+* `destinationNodeId` or broadcast scope
+* timestamp
+* TTL / hop limit
+* hop count
+* priority
+* payload type
+* payload
+* cryptographic signature field
+* delivery state
+* relay history
+* expiration time
+
+Support:
+
+`created → queued → sent → relayed → delivered → acknowledged`
+
+Also support:
+
+`failed`, `expired`, `rejected`, `unknown`
+
+Never claim `acknowledged` unless an actual acknowledgment message exists.
+
+## 3. Store-and-forward mesh routing
+
+Implement a basic delay-tolerant routing engine.
+
+Requirements:
+
+* Messages survive application restarts.
+* Messages are deduplicated by `messageId`.
+* Nodes may relay messages they did not originate.
+* TTL prevents infinite propagation.
+* Hop count is incremented on relay.
+* Expired messages are discarded from active routing.
+* High-priority messages receive preferential queue treatment.
+* Relay history is visible for debugging.
+* Duplicate deliveries must not create duplicate incident requests.
+
+Implement a simple routing strategy first:
+
+1. direct delivery
+2. known peer relay
+3. broadcast to eligible peers
+4. retry with exponential backoff
+5. expire after TTL
+
+## 4. Incident operations
+
+Expand the existing incident board into an operational dashboard.
+
+Create:
+
+### Incident
+
+* incident ID
+* title
+* severity
+* location
+* created time
+* last updated time
+* incident status
+* active responders
+* outstanding requests
+* communication health
+
+### Help request
+
+* request ID
+* category
+* priority
+* requester
+* location
+* description
+* people affected
+* required resources
+* status
+* assigned responder
+* timestamps
+
+Statuses:
+
+`new → acknowledged → assigned → en_route → on_scene → resolved`
+
+Include an audit timeline for every state transition.
+
+## 5. Responder system
+
+Each responder/device should have:
+
+* node ID
+* responder name
+* role
+* availability
+* current assignment
+* approximate location
+* battery level
+* last-seen time
+* communication capability
+* connectivity state
+
+Add clear states:
+
+`online`
+`degraded`
+`offline`
+`unknown`
+
+Do not infer connectivity from application activity alone.
+
+## 6. Local-first database
+
+Replace fragile localStorage-only persistence with a proper browser-local persistence abstraction.
+
+Prefer:
+
+* IndexedDB
+* Dexie or equivalent
+
+Create repositories for:
+
+* incidents
+* requests
+* responders
+* messages
+* peers
+* delivery attempts
+* audit events
+* configuration
+
+The application must restore its state after:
+
+* browser refresh
+* browser restart
+* temporary connection loss
+
+## 7. Conflict resolution
+
+Implement deterministic local-first synchronization behavior.
+
+Handle:
+
+* two responders updating the same request
+* duplicate messages
+* stale state updates
+* out-of-order messages
+* repeated acknowledgments
+* conflicting assignments
+
+Use version numbers / timestamps / event IDs where appropriate.
+
+Never silently overwrite operational data.
+
+When conflicts occur, show:
+
+**Conflict detected — review required**
+
+and preserve the underlying competing records.
+
+## 8. Communication simulator
+
+Create a powerful **Mesh Simulation Lab** inside the application.
+
+Allow the user to simulate:
+
+* 2–20 nodes
+* node online/offline state
+* battery levels
+* message transmission
+* packet loss
+* random delays
+* relay hops
+* network partition
+* node failure
+* reconnection
+* TTL expiration
+
+Display a visual topology:
+
+`Node A → Node C → Node F → Node H`
+
+Show message propagation in real time.
+
+Provide controls:
+
+* Add node
+* Remove node
+* Disconnect node
+* Reconnect node
+* Send test message
+* Drop packets
+* Add latency
+* Partition network
+* Restore network
+* Reset simulation
+
+## 9. Safety and operational honesty
+
+Make safety a first-class product feature.
+
+Every transport must expose its actual state:
+
+* `SIMULATED`
+* `LOCAL_ONLY`
+* `CONNECTED`
+* `DISCONNECTED`
+* `UNKNOWN`
+
+Never display simulated transmission as real communication.
+
+Use explicit labels such as:
+
+**SIMULATION — NO REAL RADIO/SMS TRANSMISSION**
+
+For every message, provide a delivery explanation:
+
+> Local copy stored. No external transport confirmation received.
+
+or:
+
+> Relayed through Node-04. Final recipient acknowledgment has not been received.
+
+Never use language such as “help is definitely on the way” unless the system actually contains an authoritative acknowledgment.
+
+## 10. Security foundation
+
+Introduce a security abstraction without pretending the prototype is production-secure.
+
+Add:
+
+* device/node identity
+* key-pair abstraction
+* message signature abstraction
+* message integrity verification
+* replay protection
+* nonce/message ID validation
+
+Clearly mark cryptography that is:
+
+`DEMO ONLY`
+
+Do not invent a custom cryptographic algorithm.
+
+Use established browser/platform cryptographic primitives where possible.
+
+## 11. UX requirements
+
+Redesign the interface for emergency operational use:
+
+* extremely fast navigation
+* large touch targets
+* high readability
+* strong status hierarchy
+* minimal visual noise
+* keyboard accessibility
+* mobile-first layout
+* low-bandwidth friendly
+* useful without network access
+
+Primary navigation:
+
+**Incident**
+**Requests**
+**Responders**
+**Messages**
+**Mesh**
+**Simulation**
+**System**
+
+The home screen should immediately answer:
+
+1. What incidents are active?
+2. Which requests are urgent?
+3. Which responders are available?
+4. Is communication functioning?
+5. Which messages are waiting?
+6. Which messages are unacknowledged?
+
+## 12. Observability
+
+Add a diagnostics panel showing:
+
+* node ID
+* storage health
+* queue size
+* pending messages
+* failed deliveries
+* relay count
+* peer count
+* last synchronization event
+* active transports
+* battery information
+* message latency
+* message expiration count
+
+Add structured logging with severity:
+
+`DEBUG`
+`INFO`
+`WARN`
+`ERROR`
+
+## 13. Testing
+
+Create comprehensive tests.
+
+### Unit tests
+
+Test:
+
+* message creation
+* serialization
+* deduplication
+* TTL
+* routing
+* retries
+* acknowledgments
+* queue ordering
+* conflict resolution
+* persistence
+
+### Integration tests
+
+Test:
+
+* offline startup
+* restart persistence
+* multi-node simulation
+* relay chains
+* network partition
+* reconnection
+* duplicate message handling
+* high-priority delivery
+
+### End-to-end tests
+
+Test complete workflows:
+
+**Create incident → create urgent request → assign responder → send message → relay through intermediate node → acknowledgment → resolve request**
+
+## 14. Failure testing
+
+Add explicit chaos scenarios:
+
+* node disappears mid-delivery
+* storage write fails
+* duplicate packet
+* malformed packet
+* expired packet
+* invalid signature
+* clock skew
+* network partition
+* reconnect with conflicting updates
+* application restart during queue processing
+
+The UI must surface failures instead of silently recovering.
+
+## 15. Seed realistic demo data
+
+Create a realistic simulation scenario:
+
+**Incident:** Major flooding in a local neighborhood.
+
+Include:
+
+* command node
+* medical responder nodes
+* logistics node
+* evacuation coordinator
+* damaged/isolated node
+* several help requests
+* urgent medical request
+* blocked-road request
+* water/food request
+* evacuation request
+
+Use synthetic locations and identities only.
+
+## 16. Developer experience
+
+Add:
+
+* clear README
+* architecture documentation
+* local development instructions
+* environment configuration
+* test commands
+* simulation instructions
+* transport adapter documentation
+* security limitations
+* known limitations
+* roadmap toward physical hardware integrations
+
+Add a `docs/architecture.md` explaining data flow:
+
+`UI → Domain → Message Engine → Queue → Routing → Transport Adapter`
+
+and:
+
+`Transport → Receiver → Verification → Deduplication → Storage → Domain Events → UI`
+
+## 17. Production-readiness gate
+
+Before finishing:
+
+* run lint
+* run type checking
+* run all tests
+* run end-to-end tests
+* verify offline startup
+* verify persistence after restart
+* verify the simulator
+* verify no simulated transport is represented as real
+* verify all critical actions have explicit states
+* check responsive desktop/mobile behavior
+* remove dead code
+* fix console errors
+* fix accessibility issues
+
+Do not stop at a visual prototype.
+
+The result should be a **fully functioning local-first disaster coordination simulator and software architecture foundation**, ready for later integration with real SMS, Bluetooth, Wi-Fi Direct, or LoRa hardware without redesigning the core system.
+
+At the end, provide:
+
+1. architecture summary
+2. files/modules created or changed
+3. implemented features
+4. test results
+5. known limitations
+6. exact next steps for connecting a real transport adapter
+
+Most importantly: **optimize for operational correctness, resilience, and honest delivery semantics—not visual polish alone.**
