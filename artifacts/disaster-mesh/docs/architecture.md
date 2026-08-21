@@ -32,12 +32,21 @@ An envelope moves through `CREATED → QUEUED → SENT → RELAYED → DELIVERED
 
 ## Running
 
+`vite.config.ts` requires `PORT` and `BASE_PATH` env vars on every platform (CI and the deploy target set them). Locally:
+
 ```bash
-pnpm --filter @workspace/disaster-mesh run dev
+# Git Bash / WSL — MSYS_NO_PATHCONV=1 stops Git Bash from mangling BASE_PATH=/
+PORT=4173 BASE_PATH=/ MSYS_NO_PATHCONV=1 pnpm --filter @workspace/disaster-mesh run dev
+
+# PowerShell
+$env:PORT='4173'; $env:BASE_PATH='/'; MSYS_NO_PATHCONV=1 pnpm --filter @workspace/disaster-mesh run dev
+
 pnpm --filter @workspace/disaster-mesh run typecheck
-pnpm --filter @workspace/disaster-mesh run build
+PORT=4173 BASE_PATH=/ MSYS_NO_PATHCONV=1 pnpm --filter @workspace/disaster-mesh run build
 pnpm --filter @workspace/disaster-mesh run test
 ```
+
+Windows: `pnpm-workspace.yaml` overrides pin every win32 platform binary to `"-"` (linux-x64-only deploy target), so those native packages never install on Windows by default. The root `package.json` therefore lists the four win32 binaries (esbuild, rollup, lightningcss, tailwind oxide) as `devDependencies`, pinned to the exact versions the lockfile resolves for those transitive deps. Because each package is gated by its `os: win32` field, pnpm installs it only on Windows and silently skips it on the linux CI/Replit target — dev and build work on Windows without touching the overrides.
 
 ## Known limitations
 
