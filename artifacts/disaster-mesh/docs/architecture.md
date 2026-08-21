@@ -19,7 +19,10 @@ Transport → Receiver → Verification → Deduplication → Storage → Domain
 - `src/transport/` — `TransportAdapter` contract and explicit simulated Local, Bluetooth, Wi-Fi Direct, LoRa, and SMS adapters.
 - `src/sync/` — deterministic conflict record creation for competing request versions. Conflicts are preserved rather than silently overwritten.
 - `src/security/` — identity boundary. The current signature marker is deliberately `DEMO ONLY`; no custom cryptography is implemented.
-- `src/ui/` — currently expressed in `App.tsx`; future work can split the operational surfaces into page and component files without changing the domain contracts.
+- `src/state/` — `actions.ts` holds every domain mutation behind `createActions(update, opts)` (injectable `rng` keeps tests deterministic; record-growth caps prune only terminal deliveries when over capacity). `actions.test.ts` covers the full Actions surface including the caps.
+- `src/storage/` is validated by `schema.test.ts` (seed parses, extras tolerated, broken shapes rejected, envelope round-trip, payload-vs-blank dedupe).
+- `src/components/console.tsx` — shared page chrome (`Shell`, `Header`, `Stat`, `Badge`, `Dot`, `RequestRow`, `ConflictBanner`). Top-bar and sidebar values come from live `MeshState`, never hard-coded.
+- `src/pages/` — one file per route (`overview`, `requests-page`, `people`, `messages`, `mesh`, `simulation`, `system`); `App.tsx` is now only router, hydration, persistence, and sweep timers.
 
 ## Message semantics
 

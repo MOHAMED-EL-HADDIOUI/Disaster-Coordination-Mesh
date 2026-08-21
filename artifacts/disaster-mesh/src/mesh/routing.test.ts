@@ -22,6 +22,13 @@ test('deduplication retains one envelope per message id', () => {
   assert.equal(dedupeMessages([message, { ...message, payload: 'duplicate' }]).length, 1);
 });
 
+test('deduplication prefers the payload-carrying copy over a blank duplicate', () => {
+  const real = createEnvelope({ incidentId: 'i', originNodeId: 'n', payload: 'actual text', priority: 'HIGH', ttlSeconds: 60 });
+  const blank = { ...real, payload: '' };
+  assert.equal(dedupeMessages([blank, real])[0].payload, 'actual text');
+  assert.equal(dedupeMessages([real, blank])[0].payload, 'actual text');
+});
+
 test('expired envelopes are removed from active routing', () => {
   const message = createEnvelope({ incidentId: 'i', originNodeId: 'n', payload: 'old', priority: 'STANDARD', ttlSeconds: 1 });
   assert.equal(isExpired({ ...message, expiresAt: new Date(Date.now() - 1000).toISOString() }), true);

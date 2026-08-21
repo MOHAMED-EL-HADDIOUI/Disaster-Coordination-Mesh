@@ -1,0 +1,641 @@
+Take the current **Disaster Coordination Mesh** implementation to the next stage: **field-readiness engineering and multi-transport validation**.
+
+The current system has the core architecture, IndexedDB persistence, mesh routing, simulated transports, conflict detection, responder workflows, diagnostics, and the Mesh Simulation Lab.
+
+Now focus on eliminating the remaining production gaps without compromising the application's safety model.
+
+## 1. Build the transport integration framework
+
+Create a production-ready transport abstraction that can eventually support real hardware and operating-system services without modifying the core domain.
+
+Implement the interface around:
+
+* discovery
+* connection state
+* send
+* receive
+* acknowledgments
+* retries
+* transport capabilities
+* transport health
+* errors
+* lifecycle events
+
+Add explicit capability metadata:
+
+```ts
+type TransportCapabilities = {
+  broadcast: boolean
+  pointToPoint: boolean
+  bidirectional: boolean
+  acknowledgements: boolean
+  maxPayloadBytes?: number
+  estimatedLatencyMs?: number
+  offlineCapable: boolean
+}
+```
+
+Keep the existing simulators fully functional.
+
+Do not introduce fake hardware APIs.
+
+## 2. Add a real transport-adapter contract
+
+Create a formal adapter contract with lifecycle methods similar to:
+
+```ts
+interface TransportAdapter {
+  readonly id: string
+  readonly name: string
+
+  initialize(): Promise<void>
+  shutdown(): Promise<void>
+
+  getStatus(): Promise<TransportStatus>
+  discoverPeers(): Promise<Peer[]>
+
+  send(
+    message: MeshMessage,
+    destination?: Peer
+  ): Promise<DeliveryAttempt>
+
+  receive(): AsyncIterable<MeshMessage>
+
+  acknowledge(messageId: string): Promise<void>
+}
+```
+
+Use typed errors for:
+
+* unavailable transport
+* permission denied
+* disconnected
+* timeout
+* payload too large
+* malformed packet
+* unsupported operation
+
+## 3. Add transport manager
+
+Create a centralized `TransportManager` responsible for:
+
+* registering adapters
+* starting/stopping adapters
+* monitoring health
+* selecting transports
+* fallback behavior
+* transport prioritization
+* retry policy
+* routing messages across multiple transports
+
+Example preference:
+
+`Local → Bluetooth → Wi-Fi Direct → LoRa → SMS → Internet`
+
+But do not hard-code this as universally correct. Make it configurable per deployment.
+
+Expose the current decision to the operator:
+
+**Attempting delivery via Bluetooth because Node-07 is locally discoverable.**
+
+Do not hide transport selection.
+
+## 4. Implement real conflict review
+
+The current system detects conflicts but does not yet provide a full operational resolution workflow.
+
+Create a **Conflict Review Center**.
+
+Each conflict must display:
+
+* request ID
+* field in conflict
+* local value
+* remote value
+* originating node
+* timestamps
+* versions
+* event IDs
+* current request state
+* recommended resolution
+
+Provide explicit actions:
+
+* Keep local
+* Accept remote
+* Merge
+* Create new value
+* Defer
+
+Every decision must create an immutable audit event.
+
+Never silently resolve conflicts.
+
+## 5. Event-sourced audit trail
+
+Strengthen the audit model.
+
+Every critical operation must generate an event:
+
+* incident created
+* request created
+* request assigned
+* request status changed
+* responder availability changed
+* message created
+* message relayed
+* message acknowledged
+* conflict detected
+* conflict resolved
+* transport changed
+* node joined
+* node disappeared
+* security validation failed
+
+Include:
+
+* event ID
+* entity ID
+* node ID
+* timestamp
+* event type
+* previous state
+* resulting state
+* metadata
+
+Allow operators to inspect the complete timeline of an incident.
+
+## 6. Offline synchronization engine
+
+Build a proper synchronization engine.
+
+It must support:
+
+* outbound event queue
+* inbound event queue
+* deterministic ordering
+* duplicate detection
+* replay protection
+* idempotency
+* partial synchronization
+* interruption and resume
+* synchronization checkpoints
+
+Simulate:
+
+**Node A offline for 30 minutes → Node A reconnects → 14 local events queued → Node B has 9 newer events → synchronize → resolve conflicts → converge**
+
+The UI must show synchronization progress rather than just "Synced".
+
+Examples:
+
+**12 events pending**
+**8 events exchanged**
+**2 conflicts detected**
+**Synchronization paused**
+**Synchronization complete**
+
+## 7. Network partition testing
+
+Expand the Mesh Simulation Lab into a formal **Network Partition Simulator**.
+
+Support scenarios such as:
+
+### Scenario A
+
+`Command ↔ Responder A ↔ Responder B`
+
+### Scenario B
+
+`Command ↔ isolated medical cluster`
+
+### Scenario C
+
+`Three separate network partitions`
+
+### Scenario D
+
+`Node failure followed by reconnection`
+
+For each scenario calculate:
+
+* delivery rate
+* acknowledgment rate
+* average hops
+* median latency
+* maximum latency
+* expired messages
+* duplicates prevented
+* unresolved messages
+* conflicts created
+
+Show results in a test report.
+
+## 8. Reliability test suite
+
+Expand testing substantially.
+
+Create automated tests for:
+
+### Routing
+
+* direct delivery
+* multi-hop delivery
+* loops
+* duplicate packets
+* TTL expiration
+* hop-limit expiration
+* unavailable peers
+* priority starvation prevention
+
+### Persistence
+
+* restart during send
+* restart during receive
+* interrupted database transaction
+* corrupted record handling
+* migration between database versions
+
+### Synchronization
+
+* concurrent updates
+* stale events
+* duplicate events
+* out-of-order events
+* conflicting state transitions
+* replay attempts
+
+### Transport
+
+* adapter timeout
+* adapter failure
+* adapter reconnect
+* partial packet failure
+* unsupported payload size
+* transport fallback
+
+### Security
+
+* invalid signature
+* altered payload
+* replayed message
+* unknown node identity
+* expired identity
+* malformed security metadata
+
+## 9. Property-based / invariant testing
+
+Introduce invariant tests for critical mesh rules.
+
+Examples:
+
+* A message ID can only be processed once.
+* Hop count can never decrease.
+* TTL can never increase during relay.
+* An expired message can never transition to delivered.
+* `acknowledged` requires an actual acknowledgment event.
+* A resolved request cannot silently revert to an earlier state.
+* Every conflict resolution produces an audit event.
+* Every relay modifies relay history.
+* No simulator may emit a `REAL_WORLD_CONFIRMED` state.
+
+Create a machine-readable list of system invariants in documentation.
+
+## 10. Message inspection and debugging
+
+Add a **Message Inspector**.
+
+For any message show:
+
+* message ID
+* incident ID
+* origin
+* current node
+* destination
+* payload type
+* priority
+* TTL
+* hop count
+* relay history
+* delivery attempts
+* transport attempts
+* acknowledgment status
+* expiration
+* validation status
+* timestamps
+
+Add a visual route:
+
+`NODE-A → NODE-C → NODE-D → NODE-H`
+
+with every hop and delivery attempt.
+
+## 11. Responder safety UX
+
+Improve high-risk operational interactions.
+
+For critical actions require explicit confirmation:
+
+* dispatch
+* resolve request
+* cancel request
+* override assignment
+* resolve conflict
+* trust unknown node
+
+Display clear warnings when information may be stale:
+
+**LAST SEEN 18 MIN AGO — STATUS MAY BE OUTDATED**
+
+For uncertain communications:
+
+**DELIVERY UNKNOWN — NO END-TO-END ACKNOWLEDGMENT**
+
+Never use green success indicators merely because a message left the local device.
+
+## 12. Clock and temporal consistency
+
+Add clock diagnostics.
+
+Every node should expose:
+
+* local time
+* last synchronization time
+* estimated clock offset
+* clock confidence
+
+Detect suspicious conditions:
+
+**Potential clock skew detected**
+
+Do not rely exclusively on wall-clock timestamps for event ordering.
+
+Use logical/version ordering where appropriate.
+
+## 13. Security hardening
+
+Move the security abstraction beyond the current placeholder while keeping the scope realistic.
+
+Use platform-supported cryptographic primitives for:
+
+* key generation
+* signatures
+* signature verification
+* secure random IDs
+* message integrity
+
+Implement:
+
+* node identity records
+* public-key registration
+* signature verification pipeline
+* trust state
+* revoked node state
+* unknown-node quarantine
+
+An unknown node must not automatically become trusted.
+
+Display:
+
+`TRUSTED`
+`UNKNOWN`
+`REVOKED`
+`INVALID`
+
+Do not build custom cryptographic algorithms.
+
+## 14. Hardware integration boundaries
+
+Create stub adapters for future real deployments:
+
+* `BluetoothLEAdapter`
+* `WifiDirectAdapter`
+* `LoRaAdapter`
+* `SmsAdapter`
+
+These should compile but clearly return:
+
+**NOT IMPLEMENTED — HARDWARE INTEGRATION REQUIRED**
+
+Do not simulate a physical radio inside these classes.
+
+Keep the simulator adapters separate:
+
+* `BluetoothSimulatorAdapter`
+* `WifiDirectSimulatorAdapter`
+* `LoRaSimulatorAdapter`
+* `SmsSimulatorAdapter`
+
+## 15. Deployment profiles
+
+Create configuration profiles:
+
+### Development
+
+All simulators enabled.
+
+### Simulation
+
+Controlled multi-node testing.
+
+### Demonstration
+
+Realistic incident scenarios, no external communication.
+
+### Hardware Integration
+
+Real adapters explicitly enabled.
+
+### Field
+
+Only validated adapters, stronger security settings, reduced debug output.
+
+Make the active profile highly visible in the UI.
+
+For example:
+
+**MODE: SIMULATION**
+
+## 16. Incident command view
+
+Add a dedicated command dashboard.
+
+Display:
+
+* active incidents
+* critical requests
+* responder availability
+* communication health
+* partition status
+* unacknowledged urgent messages
+* stale responder data
+* unresolved conflicts
+* transport availability
+* system health
+
+Add a priority ordering based on:
+
+`urgency + affected people + elapsed time + communication uncertainty`
+
+Clearly label the ranking as a system recommendation, not an authoritative emergency-service decision.
+
+## 17. Export and recovery
+
+Implement safe local export/import.
+
+Export:
+
+* incidents
+* requests
+* responders
+* messages
+* audit events
+* configuration
+* simulation scenarios
+
+Use a versioned portable format.
+
+Add:
+
+**Create Backup**
+**Restore Backup**
+**Export Incident**
+**Import Incident**
+
+Validate imported data before accepting it.
+
+Never overwrite existing data without explicit confirmation.
+
+## 18. Performance testing
+
+Create a simulation benchmark.
+
+Test:
+
+* 20 nodes
+* 1,000 messages
+* 500 requests
+* 10,000 audit events
+* intermittent connectivity
+* 30% packet loss
+* random 0–10 second latency
+
+Measure:
+
+* queue processing time
+* persistence latency
+* UI responsiveness
+* memory usage
+* message throughput
+* synchronization time
+
+Display benchmark results inside the Simulation Lab.
+
+## 19. Accessibility and degraded UI
+
+Ensure the interface remains usable under stressful conditions.
+
+Add:
+
+* keyboard navigation
+* screen-reader labels
+* large controls
+* non-color-only status indicators
+* clear typography
+* compact operational mode
+* high-contrast mode
+* reduced-motion support
+
+Test every state without relying solely on color.
+
+## 20. Documentation
+
+Expand documentation with:
+
+* `docs/transport-architecture.md`
+* `docs/synchronization.md`
+* `docs/conflict-resolution.md`
+* `docs/security-model.md`
+* `docs/testing-strategy.md`
+* `docs/field-deployment.md`
+* `docs/invariants.md`
+* `docs/known-limitations.md`
+
+Include architecture diagrams showing:
+
+```text
+Incident Domain
+      ↓
+Event Store
+      ↓
+Sync Engine
+      ↓
+Mesh Router
+      ↓
+Transport Manager
+      ↓
+┌────────┬──────────┬────────┬──────┐
+│ Local  │ Bluetooth│ Wi-Fi  │ LoRa │
+└────────┴──────────┴────────┴──────┘
+```
+
+## 21. Verification gate
+
+Before declaring the iteration complete, run:
+
+* lint
+* typecheck
+* unit tests
+* integration tests
+* end-to-end tests
+* persistence tests
+* synchronization tests
+* conflict-resolution tests
+* simulation benchmarks
+* accessibility checks
+* production build
+
+Fix all runtime errors and console errors.
+
+Do not report tests as passing unless they actually execute successfully.
+
+## 22. Final acceptance criteria
+
+The iteration is complete only when the application demonstrates:
+
+1. Durable offline operation.
+2. Multi-node store-and-forward simulation.
+3. Real conflict review and resolution.
+4. Event-based audit history.
+5. Deterministic synchronization.
+6. Explicit transport selection and fallback.
+7. Strong message delivery semantics.
+8. Security validation boundaries.
+9. Network partition recovery.
+10. Automated reliability and invariant testing.
+11. Incident command dashboard.
+12. Backup and recovery.
+13. Performance benchmarking.
+14. Full documentation of limitations.
+15. No false claims of real-world communication.
+
+The final product should now feel like a **serious disaster-response coordination engineering platform and research simulator**, rather than a UI prototype.
+
+Do not optimize primarily for aesthetics. Prioritize **correct state transitions, resilience, observability, synchronization correctness, failure handling, and truthful communication status**.
+
+At the end, provide a concise engineering report containing:
+
+* architecture changes
+* new modules
+* major workflows implemented
+* simulation results
+* test counts and results
+* performance benchmark results
+* security status
+* unresolved limitations
+* exact hardware-integration boundary
+* recommended next engineering milestone
+
+Maintain the safety principle throughout:
+
+**The system must always distinguish between “the device processed the message,” “the network relayed the message,” and “the intended recipient actually acknowledged the message.”**

@@ -1,0 +1,39 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - name: Install Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # Typecheck runs before tests: it is the compile-level contract for the
+      # whole workspace (libs + artifacts + scripts), so a broken import fails
+      # here even if no unit test touches it.
+      - name: Typecheck
+        run: pnpm run typecheck
+
+      - name: Unit tests
+        run: pnpm --filter @workspace/disaster-mesh run test
+
+      - name: Build disaster-mesh
+        env:
+          PORT: 8080
+          BASE_PATH: /
+        run: pnpm --filter @workspace/disaster-mesh run build

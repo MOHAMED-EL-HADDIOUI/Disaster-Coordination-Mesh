@@ -1,4 +1,18 @@
-import type { MeshState } from '../core/types';
+import type { MeshMessage, MeshState } from '../core/types';
+import { meshStateSchema } from './schema.ts';
+
+// "Write-wins that keeps the receipt": a snapshot stamped mid-mutation can
+// hold a payload-less duplicate of a real envelope (observed on the reload
+// path). When two records share an ID, keep whichever carries a payload
+// instead of letting the blank last-writer shadow the real copy.
+export function recordDedupe(messages: MeshMessage[]): MeshMessage[] {
+  const byId = new Map<string, MeshMessage>();
+  for (const record of messages) {
+    const existing = byId.get(record.messageId);
+    if (!existing || (!existing.payload && record.payload)) byId.set(record.messageId, record);
+  }
+  return Array.from(byId.values());
+}
 
 const DB_NAME = 'disaster-mesh-local';
 const STORE = 'snapshots';
@@ -11,28 +25,49 @@ const openDb = () => new Promise<IDBDatabase>((resolve, reject) => {
   request.onerror = () => reject(request.error);
 });
 
-export async function loadMeshState<T extends MeshState>(fallback: T): Promise<T> {
-  if (!('indexedDB' in window)) return fallback;
-  try {
-    const db = await openDb();
-    return await new Promise<T>((resolve) => {
-      const request = db.transaction(STORE, 'readonly').objectStore(STORE).get(KEY);
-      request.onsuccess = () => resolve((request.result as T | undefined) ?? fallback);
-      request.onerror = () => resolve(fallback);
-    });
-  } catch { return fallback; }
-}
+export type StorageStatus = 'unknown' | 'available' | 'unavailable';
 
-export async function saveMeshState(state: MeshState): Promise<void> {
-  if (!('indexedDB' in window)) return;
+// Truthful storage probe for the System page: opens the database and performs a
+// probe write instead of asserting health statically.
+export async function storageStatus(): Promise<StorageStatus> {
+  if (!('indexedDB' in window)) return 'unavailable';
   try {
-    const db = await openDb();
+    const probe = await openDb();
     await new Promise<void>((resolve, reject) => {
-      const request = db.transaction(STORE, 'readwrite').objectStore(STORE).put(state, KEY);
+      const request = probe.transaction(STORE, 'readwrite').objectStore(STORE).put(Date.now(), 'mesh-health-probe');
       request.onsuccess = () => resolve();
       request.onerror = () => reject(request.error);
     });
-  } catch { /* UI remains operational; diagnostics reports storage health */ }
+    probe.transaction(STORE, 'readwrite').objectStore(STORE).delete('mesh-health-probe');
+    return 'available';
+  } catch { return 'unavailable'; }
+}
+
+export async function loadMeshState(fallback: MeshState): Promise<MeshState> {
+  if (!('indexedDB' in window)) return fallback;
+  try {
+    const db = await openDb();
+    const stored = await new Promise<unknown>((resolve) => {
+      const request = db.transaction(STORE, 'readonly').objectStore(STORE).get(KEY);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => resolve(undefined);
+    });
+    const parsed = meshStateSchema.safeParse(stored);
+    if (!parsed.success) return fallback;
+    return { ...parsed.data, messages: recordDedupe(parsed.data.messages) };
+  } catch { return fallback; }
+}
+
+export async function saveMeshState(state: MeshState): Promise<boolean> {
+  if (!('indexedDB' in window)) return false;
+  try {
+    const db = await openDb();
+    return await new Promise<boolean>((resolve) => {
+      const request = db.transaction(STORE, 'readwrite').objectStore(STORE).put(state, KEY);
+      request.onsuccess = () => resolve(true);
+      request.onerror = () => resolve(false);
+    });
+  } catch { return false; }
 }
 
 export async function clearMeshState(): Promise<void> {

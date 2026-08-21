@@ -5,6 +5,9 @@ export type DeliveryState = 'CREATED' | 'QUEUED' | 'SENT' | 'RELAYED' | 'DELIVER
 export type TransportState = 'SIMULATED' | 'LOCAL_ONLY' | 'CONNECTED' | 'DISCONNECTED' | 'UNKNOWN';
 export type TransportId = 'local' | 'bluetooth-sim' | 'wifi-direct-sim' | 'lora-sim' | 'sms-sim';
 
+// Signature boundary: 'DEMO' carries an honest marker, never a verifier. Real
+// transport auth will arrive as new kinds ('CRYPTO', …) without breaking old records.
+export type Signature = { kind: 'DEMO'; marker: string };
 export type RelayHop = { nodeId: string; at: string; transport: TransportId; result: 'accepted' | 'dropped' | 'expired' };
 export type MeshMessage = {
   messageId: string;
@@ -20,7 +23,7 @@ export type MeshMessage = {
   priority: Priority;
   payloadType: 'TEXT' | 'REQUEST_UPDATE' | 'ACK';
   payload: string;
-  signature: string;
+  signature: Signature;
   deliveryState: DeliveryState;
   relayHistory: RelayHop[];
   expiresAt: string;
