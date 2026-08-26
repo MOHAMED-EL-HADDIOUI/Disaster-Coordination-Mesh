@@ -11,6 +11,66 @@ export type AuthTokenGetter = () => Promise<string | null> | string | null;
 const NO_BODY_STATUS = new Set([204, 205, 304]);
 const DEFAULT_JSON_ACCEPT = "application/json, application/problem+json";
 
+// SSRF protection: block private/metadata ranges and non-https in prod
+const BLOCKED_URL_PATTERNS: RegExp[] = [
+  /^file:/i,
+  /^ftp:/i,
+  /^gopher:/i,
+  /\/\/localhost(?::\d+)?(?:\/|$)/i,
+  /\/\/127\.\d+\.\d+\.\d+/i,
+  /\/\/10\.\d+\.\d+\.\d+/i,
+  /\/\/192\.168\.\d+\.\d+/i,
+  /\/\/172\.(1[6-9]|2\d|3[0-1])\.\d+\.\d+/i,
+  /\/\/169\.254\.169\.254/i,
+  /\/\/metadata\.google/i,
+  new RegExp("\\/\\/\\[::ffff:127", "i"),
+];
+
+function getProcEnv(key: string): string | undefined {
+  const proc = (globalThis as unknown as { process?: { env?: Record<string, string> } }).process;
+  return proc?.env?.[key];
+}
+
+function getAllowedHosts(): string[] {
+  // ALLOWED_API_HOSTS is injected at build time (Vite) or process.env
+  const raw =
+    getProcEnv("ALLOWED_API_HOSTS") ??
+    (typeof import.meta !== "undefined" ? (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_ALLOWED_API_HOSTS : undefined) ??
+    "";
+  return String(raw)
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
+function isAllowedUrl(url: string): boolean {
+  try {
+    // Reject blocked patterns before parsing
+    if (BLOCKED_URL_PATTERNS.some((rx) => rx.test(url))) return false;
+    const parsed = new URL(url, "http://placeholder.local");
+    // Only allow http(s); block javascript:, data: etc. In production require https
+    if (!/^https?:$/.test(parsed.protocol)) return false;
+    if (
+      getProcEnv("NODE_ENV") === "production" &&
+      parsed.protocol !== "https:"
+    ) {
+      // In prod, SSRF over plain http to internal hosts is high risk
+      // Allow http only for explicitly allowed hosts if listed
+      const allowed = getAllowedHosts();
+      if (!allowed.some((h) => url.startsWith(h))) return false;
+    }
+    // If allowlist configured, enforce it
+    const allowed = getAllowedHosts();
+    if (allowed.length > 0) {
+      const isRelative = url.startsWith("/");
+      if (!isRelative && !allowed.some((h) => url.startsWith(h))) return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Module-level configuration
 // ---------------------------------------------------------------------------
@@ -26,7 +86,15 @@ let _authTokenGetter: AuthTokenGetter | null = null;
  * Pass `null` to clear the base URL.
  */
 export function setBaseUrl(url: string | null): void {
-  _baseUrl = url ? url.replace(/\/+$/, "") : null;
+  if (url) {
+    const normalized = url.replace(/\/+$/, "");
+    if (!isAllowedUrl(normalized)) {
+      throw new Error(`Blocked baseUrl (SSRF/CORS policy): ${url}`);
+    }
+    _baseUrl = normalized;
+    return;
+  }
+  _baseUrl = null;
 }
 
 /**
@@ -359,6 +427,11 @@ export async function customFetch<T = unknown>(
   }
 
   const requestInfo = { method, url: resolveUrl(input) };
+
+  // SSRF guard — validate final URL before network
+  if (!isAllowedUrl(requestInfo.url) && !requestInfo.url.startsWith("/")) {
+    throw new TypeError(`SSRF blocked: ${requestInfo.url}`);
+  }
 
   const response = await fetch(input, { ...init, method, headers });
 

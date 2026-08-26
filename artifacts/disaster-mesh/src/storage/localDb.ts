@@ -61,9 +61,16 @@ export async function loadMeshState(fallback: MeshState): Promise<MeshState> {
 export async function saveMeshState(state: MeshState): Promise<boolean> {
   if (!('indexedDB' in window)) return false;
   try {
+    // Strip prototype keys before persisting (defense in depth for deserialization)
+    const safe = JSON.parse(JSON.stringify(state)) as MeshState;
+    // Explicitly remove proto pollution keys if present
+    if ((safe as any).__proto__ || (safe as any).constructor) {
+      delete (safe as any).__proto__;
+      delete (safe as any).constructor;
+    }
     const db = await openDb();
     return await new Promise<boolean>((resolve) => {
-      const request = db.transaction(STORE, 'readwrite').objectStore(STORE).put(state, KEY);
+      const request = db.transaction(STORE, 'readwrite').objectStore(STORE).put(safe, KEY);
       request.onsuccess = () => resolve(true);
       request.onerror = () => resolve(false);
     });

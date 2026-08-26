@@ -323,12 +323,22 @@
 
 @layer base {
   :root { color-scheme: light; }
-  html { background: hsl(var(--background)); }
-  body { min-width: 320px; }
+  html { background: hsl(var(--background)); scroll-behavior: smooth; }
+  body {
+    min-width: 320px;
+    font-size: 15px;
+    line-height: 1.55;
+    letter-spacing: -0.011em;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  ::selection { background: hsl(var(--primary) / 0.18); }
   button, input, textarea, select { font: inherit; }
-  button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
+  button { cursor: pointer; }
+  button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible, [tabindex]:focus-visible {
     outline: 2px solid hsl(var(--primary));
     outline-offset: 3px;
+    border-radius: 6px;
   }
 }
 
@@ -338,6 +348,24 @@
   .mesh-card { background: hsl(var(--card)); border: 1px solid hsl(var(--card-border)); border-radius: 16px; box-shadow: 0 5px 18px rgba(27, 39, 51, .045); }
   .mesh-mono { font-family: var(--app-font-mono); letter-spacing: -.03em; }
   .mesh-label { font-family: var(--app-font-mono); text-transform: uppercase; letter-spacing: .12em; font-size: 10px; font-weight: 500; }
+}
+
+/* Gentle depth: a faint radial wash behind the whole console so flat cards
+   sit on a field rather than a blank sheet. Kept extremely subtle; the noise
+   layer above already adds texture. A soft dot grid (light theme) reads as
+   the console's planning table. */
+.mesh-shell {
+  background-image: radial-gradient(at 18% -6%, hsl(var(--primary) / .045), transparent 42%), radial-gradient(at 108% 4%, hsl(var(--accent) / .05), transparent 40%);
+  background-attachment: fixed;
+}
+:root .mesh-shell {
+  background-image: radial-gradient(hsl(211 29% 18% / .055) 1px, transparent 1.4px), radial-gradient(at 18% -6%, hsl(var(--primary) / .06), transparent 42%), radial-gradient(at 108% 4%, hsl(var(--accent) / .055), transparent 40%);
+  background-size: 22px 22px, auto, auto;
+  background-attachment: fixed;
+}
+.dark .mesh-shell {
+  background-image: radial-gradient(at 18% -6%, hsl(var(--primary) / .07), transparent 42%), radial-gradient(at 108% 4%, hsl(var(--accent) / .05), transparent 40%);
+  background-attachment: fixed;
 }
 
 .mesh-noise::after {
@@ -350,11 +378,25 @@
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.8'/%3E%3C/svg%3E");
 }
 
-.mesh-reveal { animation: mesh-reveal .45s ease-out both; }
-.mesh-reveal-delay-1 { animation-delay: .06s; }
-.mesh-reveal-delay-2 { animation-delay: .12s; }
-.mesh-reveal-delay-3 { animation-delay: .18s; }
+.mesh-reveal { animation: mesh-reveal .5s cubic-bezier(.16, 1, .3, 1) both; }
+.mesh-reveal-delay-1 { animation-delay: .07s; }
+.mesh-reveal-delay-2 { animation-delay: .14s; }
+.mesh-reveal-delay-3 { animation-delay: .21s; }
 .mesh-pulse { animation: mesh-pulse 2.8s ease-in-out infinite; }
+
+/* Stagger children of a .mesh-stagger container by 45ms each (capped at 10). */
+.mesh-stagger > * { animation: mesh-reveal .5s cubic-bezier(.16, 1, .3, 1) both; }
+.mesh-stagger > *:nth-child(1) { animation-delay: .02s; }
+.mesh-stagger > *:nth-child(2) { animation-delay: .065s; }
+.mesh-stagger > *:nth-child(3) { animation-delay: .11s; }
+.mesh-stagger > *:nth-child(4) { animation-delay: .155s; }
+.mesh-stagger > *:nth-child(5) { animation-delay: .2s; }
+.mesh-stagger > *:nth-child(6) { animation-delay: .245s; }
+.mesh-stagger > *:nth-child(7) { animation-delay: .29s; }
+.mesh-stagger > *:nth-child(8) { animation-delay: .335s; }
+.mesh-stagger > *:nth-child(9) { animation-delay: .38s; }
+.mesh-stagger > *:nth-child(10) { animation-delay: .425s; }
+
 
 .mesh-topbar {
   display: flex;
@@ -390,7 +432,6 @@
 .mesh-nav-item:hover { color: hsl(var(--sidebar-foreground)); background: hsl(var(--sidebar-accent)); transform: translateX(2px); }
 .mesh-nav-item-active { color: hsl(var(--sidebar-primary-foreground)); background: hsl(var(--sidebar-primary)); }
 .mesh-nav-item-active:hover { color: hsl(var(--sidebar-primary-foreground)); background: hsl(var(--sidebar-primary)); }
-.mesh-count { display: grid; width: 19px; height: 19px; place-items: center; border-radius: 6px; background: hsl(var(--destructive)); color: hsl(var(--destructive-foreground)); font: 500 10px var(--app-font-mono); }
 .mesh-mobile-nav { position: fixed; z-index: 40; right: 0; bottom: 0; left: 0; display: flex; height: 66px; align-items: center; justify-content: space-between; border-top: 1px solid hsl(var(--border)); background: hsl(var(--card) / .96); padding: 6px 10px; backdrop-filter: blur(12px); }
 .mesh-mobile-nav .mesh-mark { width: 32px; height: 32px; margin-right: 3px; }
 .mesh-mobile-nav > div:first-child { width: auto; }
@@ -398,6 +439,15 @@
 .mesh-mobile-nav .mesh-nav-item { flex: 1; justify-content: center; gap: 0; padding: 9px 5px; font-size: 0; }
 .mesh-mobile-nav .mesh-nav-item span { display: none; }
 .mesh-mobile-nav .mesh-nav-item-active { color: hsl(var(--sidebar-primary-foreground)); }
+.mesh-nav-count { display: inline-grid; min-width: 19px; height: 19px; place-items: center; border-radius: 6px; padding: 0 4px; font: 600 10px var(--app-font-mono); letter-spacing: 0; }
+.mesh-nav-count-amber { background: hsl(var(--primary) / .18); color: hsl(var(--primary) / 70% 28%); }
+.mesh-nav-count-teal { background: hsl(var(--accent) / .16); color: hsl(var(--accent) / 72% 32%); }
+.mesh-nav-count-red { background: hsl(var(--destructive)); color: hsl(var(--destructive-foreground)); }
+.mesh-node-card { border: 1px solid hsl(var(--sidebar-border)); border-radius: 12px; background: hsl(var(--card)); padding: 14px; position: relative; overflow: hidden; }
+.mesh-node-card::before { position: absolute; inset: 0 0 auto 0; height: 2px; content: ''; background: linear-gradient(90deg, hsl(var(--primary) / .7), hsl(var(--accent) / .7)); }
+.mesh-stat { position: relative; overflow: hidden; }
+.mesh-stat::after { position: absolute; inset: auto 0 0 0; height: 2px; content: ''; background: linear-gradient(90deg, transparent, hsl(var(--primary) / .14), transparent); }
+.tabular { font-feature-settings: 'tnum'; font-variant-numeric: tabular-nums; }
 .mesh-button { display: inline-flex; height: 40px; align-items: center; justify-content: center; gap: 8px; border: 1px solid transparent; border-radius: 9px; padding: 0 15px; font-size: 12px; font-weight: 800; transition: background-color .2s ease, border-color .2s ease, transform .2s ease; }
 .mesh-button:hover { transform: translateY(-1px); }
 .mesh-button-primary { color: hsl(var(--primary-foreground)); background: hsl(var(--primary)); border-color: hsl(var(--primary)); }
@@ -471,6 +521,145 @@
 .transport-radio { display: grid; width: 16px; height: 16px; flex: 0 0 auto; place-items: center; border: 1px solid hsl(var(--muted-foreground) / .6); border-radius: 50%; }
 .transport-radio span { width: 8px; height: 8px; border-radius: 50%; background: hsl(var(--primary)); }
 .settings-banner { background: hsl(var(--sidebar)); color: hsl(var(--sidebar-foreground)); padding: 22px; }
+
+/* --- Feedback + utility layer ------------------------------------------- */
+/* Skeleton loading rows while async data is pending (>300ms per HIG). */
+.mesh-skeleton {
+  height: 13px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, hsl(var(--muted)) 25%, hsl(var(--muted) / .45) 48%, hsl(var(--muted)) 92%);
+  background-size: 480px 100%;
+  animation: mesh-shimmer 1.15s linear infinite;
+}
+.mesh-skeleton-circle { width: 34px; height: 34px; border-radius: 10px; }
+.mesh-skeleton-line { width: 100%; }
+.mesh-skeleton-line.short { width: 55%; }
+
+/* Brief success flash after a mutation (compose send, ack, request save):
+   an inline green status line, announced via role="status". */
+.mesh-flash { display: flex; align-items: center; gap: 8px; border: 1px solid hsl(156 42% 39% / .35); border-radius: 9px; background: hsl(156 42% 39% / .1); padding: 9px 12px; color: hsl(156 42% 28%); font-size: 11px; font-weight: 700; animation: mesh-flash .85s ease-out both; }
+.dark .mesh-flash { color: hsl(156 45% 62%); }
+@keyframes mesh-flash { 0% { opacity: 0; transform: translateY(3px); } 12% { opacity: 1; transform: translateY(0); } }
+
+/* Delivery progress: 6-step envelope lifecycle bar, never color-only. */
+.mesh-progress { width: 84px; height: 4px; overflow: hidden; border-radius: 99px; background: hsl(var(--muted)); }
+.mesh-progress-fill { height: 100%; border-radius: 99px; background: hsl(var(--primary)); transition: width .4s cubic-bezier(.16, 1, .3, 1); }
+.mesh-progress-fill.mesh-progress-done { background: hsl(156 42% 39%); }
+
+/* Filter pill count chip inside priority filters. */
+.mesh-pill-count { display: inline-grid; min-width: 17px; height: 17px; margin-left: 5px; place-items: center; border-radius: 5px; background: hsl(var(--muted)); padding: 0 3px; font: 600 9px var(--app-font-mono); }
+.filter-pill-active .mesh-pill-count { background: hsl(var(--primary-foreground) / .2); }
+.filter-pill-standard.filter-pill-active { background: hsl(var(--accent)); border-color: hsl(var(--accent)); color: hsl(var(--accent-foreground)); }
+.filter-pill-high.filter-pill-active { background: hsl(32 80% 44%); border-color: hsl(32 80% 44%); color: #fff; }
+.filter-pill-critical.filter-pill-active { background: hsl(var(--destructive)); border-color: hsl(var(--destructive)); color: hsl(var(--destructive-foreground)); }
+
+/* Disabled submit: reduced opacity + not-allowed cursor, per MD guidance. */
+.mesh-button:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+
+/* Scanning accent: a slow sweep used on live/running canvases only. */
+.mesh-scan::before {
+  content: '';
+  position: absolute;
+  z-index: 0;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 34%;
+  background: linear-gradient(90deg, transparent, hsl(var(--accent) / .06), transparent);
+  animation: mesh-scan 3.4s ease-in-out infinite;
+}
+/* Live check/icons are drawn with an SVG stroke reveal. */
+.mesh-draw path, .mesh-draw polyline, .mesh-draw circle {
+  stroke-dasharray: 32;
+  stroke-dashoffset: 32;
+  animation: mesh-draw .5s .1s ease-out forwards;
+}
+
+/* Numbers that update should not jitter grid columns. */
+.tabular { font-variant-numeric: tabular-nums; }
+
+/* Press feedback: everything interactive gives a response within 100ms. */
+.mesh-button:active { transform: translateY(0) scale(.985); }
+.mesh-nav-item:active { transform: translateX(2px) scale(.98); }
+.icon-button:active, .status-button:active, .filter-pill:active { transform: scale(.96); }
+.icon-button, .filter-pill, .status-button { transition: background-color .18s ease, color .18s ease, border-color .18s ease, transform .18s ease; }
+.mesh-topology-link:active { transform: scale(.99); }
+.request-row:active, .message-row:active { background: hsl(var(--muted) / .62); }
+
+/* Status dots get a faint outer ring so state has spatial weight not just hue. */
+.status-dot { box-shadow: 0 0 0 3px transparent; }
+.status-dot-good { box-shadow: 0 0 0 3px hsl(156 42% 39% / .16); }
+.status-dot-warn { box-shadow: 0 0 0 3px hsl(var(--primary) / .14); }
+.status-dot-bad { box-shadow: 0 0 0 3px hsl(var(--destructive) / .14); }
+/* bad states gently pulse — attention, not alarm spam. */
+.status-dot-bad { animation: mesh-pulse 2.4s ease-in-out infinite; }
+
+/* Stat cards lift slightly: they are the first thing the operator reads. */
+.mesh-card { transition: border-color .2s ease, box-shadow .2s ease, transform .2s ease; }
+.stat-hover:hover { transform: translateY(-2px); border-color: hsl(var(--border)); box-shadow: 0 10px 28px rgba(27, 39, 51, .07); }
+
+/* Range inputs: full custom track so slider states are visible on both themes. */
+input[type='range'] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 22px;
+  background: transparent;
+  cursor: pointer;
+}
+input[type='range']::-webkit-slider-runnable-track {
+  height: 5px;
+  border-radius: 99px;
+  background: linear-gradient(to right, hsl(var(--primary)) var(--range-fill, 50%), hsl(var(--input)) var(--range-fill, 50%));
+}
+input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  margin-top: -6.5px;
+  border: 2px solid hsl(var(--card));
+  border-radius: 50%;
+  background: hsl(var(--primary));
+  box-shadow: 0 1px 4px hsl(211 29% 18% / .28);
+  transition: transform .15s ease;
+}
+input[type='range']::-webkit-slider-thumb:hover { transform: scale(1.15); }
+input[type='range']::-webkit-slider-thumb:active { transform: scale(.95); }
+input[type='range']::-moz-range-track { height: 5px; border-radius: 99px; background: hsl(var(--input)); }
+input[type='range']::-moz-range-progress { height: 5px; border-radius: 99px; background: hsl(var(--primary)); }
+input[type='range']::-moz-range-thumb { width: 14px; height: 14px; border: 2px solid hsl(var(--card)); border-radius: 50%; background: hsl(var(--primary)); }
+input[type='range']:focus-visible { outline: 2px solid hsl(var(--primary)); outline-offset: 4px; border-radius: 99px; }
+
+/* Select arrows: consistent chevron on both themes. */
+select.field-input {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23879097' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 11px center;
+  padding-right: 32px;
+}
+
+/* Modals: entrance scales from the trigger for spatial context. */
+.mesh-modal { animation: mesh-modal-in .32s cubic-bezier(.16, 1, .3, 1) both; }
+@keyframes mesh-modal-in {
+  from { opacity: 0; transform: translateY(14px) scale(.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* Backdrop: 45% scrim keeps the card legible while preserving context. */
+.mesh-modal-backdrop { background: hsl(211 29% 12% / .45); backdrop-filter: blur(3px); animation: mesh-fade .18s ease-out both; }
+@keyframes mesh-fade { from { opacity: 0; } to { opacity: 1; } }
+
+/* Destructive hint: quiet links doing destructive work get a hover affordance. */
+.expire-link { text-decoration-color: transparent; transition: text-decoration-color .15s ease, color .15s ease; }
+.expire-link:hover { text-decoration-color: hsl(var(--destructive) / .7); color: hsl(var(--destructive)); }
+
+/* Motion discipline: all entrance/pulse/scan animation is disabled wholesale
+   for users who ask for less motion; state remains fully legible. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
 .mesh-chip { display: inline-flex; align-items: center; border-radius: 5px; background: hsl(var(--muted)); padding: 4px 6px; color: hsl(var(--muted-foreground)); font: 500 9px var(--app-font-mono); }
 .mesh-topology { display: grid; gap: 8px; }
 .mesh-topology-node, .mesh-topology-link { display: flex; align-items: center; gap: 9px; border: 1px solid hsl(var(--border)); border-radius: 9px; padding: 11px 12px; font: 600 11px var(--app-font-mono); }
@@ -485,6 +674,93 @@
 .simulation-node-offline { opacity: .4; filter: grayscale(1); }
 .simulation-node small { color: hsl(var(--muted-foreground) / .8); font: 500 9px var(--app-font-sans); }
 
+/* Dark mode depth: the rgba shadows tuned for light surfaces disappear on
+   navy, so cards and modals get a faint inset highlight plus a deeper outer
+   shadow to keep layers legible. */
+.dark .mesh-card { box-shadow: 0 1px 0 hsl(var(--card-foreground) / .045) inset, 0 6px 22px hsl(211 32% 4% / .38); }
+.dark .mesh-modal { box-shadow: 0 1px 0 hsl(var(--card-foreground) / .06) inset, 0 18px 60px hsl(211 32% 3% / .55); }
+
+/* ---- Overview hero ------------------------------------------------------ */
+/* mesh-incident is the page's visual anchor: deeper wash + fine grid so the
+   first paint reads as a distinct surface, not another card. */
+.mesh-incident { background: linear-gradient(135deg, hsl(var(--card)), hsl(var(--card) / .82) 60%, hsl(var(--accent) / .06)); }
+.mesh-reveal-grid { background-image: linear-gradient(hsl(var(--border) / .5) 1px, transparent 1px), linear-gradient(90deg, hsl(var(--border) / .5) 1px, transparent 1px); background-size: 26px 26px; -webkit-mask-image: radial-gradient(circle at 82% 20%, black, transparent 62%); mask-image: radial-gradient(circle at 82% 20%, black, transparent 62%); }
+.mesh-live-grid { display: grid; gap: 8px; padding: 12px; border: 1px solid hsl(var(--border)); border-radius: 12px; background: hsl(var(--background) / .55); }
+.mesh-live-stat { padding: 8px 10px; }
+.mesh-live-num { font: 700 22px/1 var(--app-font-mono); letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.mesh-live-den { font-size: 13px; font-weight: 500; opacity: .75; }
+.mesh-live-sub { margin-top: 3px; font: 500 9.5px var(--app-font-sans); letter-spacing: .05em; text-transform: uppercase; color: hsl(var(--muted-foreground)); }
+/* pulsing dot in the audit strip = a live signal you can see without text */
+.mesh-track-dot { width: 7px; height: 7px; border-radius: 99px; background: hsl(156 42% 39%); animation: mesh-ping 2.2s ease-in-out infinite; }
+.mesh-brand { font-family: var(--app-font-mono); font-size: 9.5px; letter-spacing: .12em; color: hsl(var(--muted-foreground)); }
+
+/* ---- Shared chips / rows ------------------------------------------------- */
+/* Load-more rows span full-width lists; kept quiet so content stays focal. */
+.mesh-loadmore { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 12px; border-top: 1px solid hsl(var(--border)); color: hsl(var(--muted-foreground)); font: 600 11px var(--app-font-sans); text-decoration: none; transition: color .15s ease, background .15s ease; }
+.mesh-loadmore:hover { color: hsl(var(--accent)); background: hsl(var(--muted) / .4); }
+/* small diamond bullet for the security list — lighter than a disc at 8px */
+.mesh-bullet { flex: none; width: 5px; height: 5px; margin-top: 7px; transform: rotate(45deg); background: hsl(var(--accent)); }
+.mesh-entity-badge { display: inline-block; padding: 1px 6px; border: 1px solid hsl(var(--border)); border-radius: 5px; font-family: var(--app-font-mono); font-size: 8.5px; letter-spacing: .08em; color: hsl(var(--muted-foreground)); }
+
+/* ---- Simulation lab ------------------------------------------------------- */
+/* LED: a real on/off indicator, not just a recolored chip. */
+.mesh-led { width: 9px; height: 9px; border-radius: 99px; background: hsl(var(--muted-foreground) / .4); box-shadow: 0 0 0 2px hsl(var(--border) / .6); }
+.mesh-led.mesh-led-on { background: hsl(156 42% 39%); box-shadow: 0 0 0 2px hsl(156 42% 39% / .25), 0 0 8px hsl(156 42% 39% / .7); }
+/* Fault chips: on-state is the operative info (chaos is active). */
+.mesh-fault { display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px; border: 1px solid hsl(var(--border)); border-radius: 99px; font: 600 9.5px var(--app-font-mono); letter-spacing: .06em; color: hsl(var(--muted-foreground)); }
+.mesh-fault-dot { width: 6px; height: 6px; border-radius: 99px; background: currentColor; opacity: .45; }
+.mesh-fault.mesh-fault-on { border-color: hsl(32 80% 44% / .55); background: hsl(32 80% 44% / .09); color: hsl(32 80% 42%); }
+.mesh-fault.mesh-fault-on .mesh-fault-dot { opacity: 1; box-shadow: 0 0 6px hsl(32 80% 44% / .8); }
+.dark .mesh-fault.mesh-fault-on { border-color: hsl(38 80% 52% / .5); background: hsl(38 80% 50% / .1); color: hsl(38 80% 62%); }
+/* Toggle pill for binary chaos flags — pressed state communicates the value. */
+.mesh-toggle-btn { display: inline-flex; align-items: center; gap: 8px; border: 1px solid hsl(var(--border)); border-radius: 99px; background: hsl(var(--card)); padding: 8px 13px; font: 600 11px var(--app-font-sans); color: hsl(var(--muted-foreground)); cursor: pointer; transition: border-color .15s ease, background .15s ease, color .15s ease; }
+.mesh-toggle-btn:hover { border-color: hsl(var(--accent) / .5); color: hsl(var(--foreground)); }
+.mesh-toggle-dot { width: 9px; height: 9px; border-radius: 99px; background: hsl(var(--muted-foreground) / .45); transition: background .15s ease, box-shadow .15s ease; }
+.mesh-toggle-btn.mesh-toggle-btn-on { border-color: hsl(var(--destructive) / .6); background: hsl(var(--destructive) / .08); color: hsl(var(--destructive)); }
+.mesh-toggle-btn.mesh-toggle-btn-on .mesh-toggle-dot { background: hsl(var(--destructive)); box-shadow: 0 0 6px hsl(var(--destructive) / .6); }
+
+/* ---- Mesh page ------------------------------------------------------------ */
+/* Concentric tier rings frame the SVG topology without competing with nodes. */
+.mesh-fan-ring { opacity: 0; animation: mesh-ring 9s ease-in-out infinite; }
+.mesh-pulse-ring { transform-origin: center; transform-box: fill-box; animation: mesh-ring-pulse 2.6s ease-out infinite; }
+/* Adapter rows read as selectable listrows, not bare buttons. */
+.adapter-row { transition: background .15s ease; }
+.adapter-row:hover { background: hsl(var(--muted) / .5); }
+.adapter-row.adapter-row-active { background: hsl(var(--primary) / .07); }
+.adapter-row.adapter-row-active:hover { background: hsl(var(--primary) / .11); }
+.stat-icon-neutral { color: hsl(var(--muted-foreground)); background: hsl(var(--muted)); }
+
+/* ---- System HUD ------------------------------------------------------------- */
+/* Rows use a two-column label/value ledger with hairline separators. */
+.mesh-hud .section-heading { border-bottom: 0; }
+.mesh-hud-rows { display: flex; flex-direction: column; padding: 4px 0; }
+.mesh-hud-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 20px; border-bottom: 1px solid hsl(var(--border) / .55); }
+.mesh-hud-row:last-child { border-bottom: 0; }
+.mesh-hud-label { font: 500 10px var(--app-font-sans); letter-spacing: .05em; text-transform: uppercase; color: hsl(var(--muted-foreground)); }
+.mesh-hud-value { display: inline-flex; align-items: center; gap: 10px; font-size: 12px; font-weight: 600; }
+.mesh-hud-footer { padding: 11px 20px; border-top: 1px solid hsl(var(--border)); background: hsl(var(--muted) / .35); font: 500 10px var(--app-font-mono); letter-spacing: .03em; color: hsl(var(--muted-foreground)); }
+/* Audit rows get slightly tighter padding than message rows. */
+.message-row.message-row-ledger { padding: 12px 16px; }
+
+/* ---- Request affordances ------------------------------------------------------ */
+/* A faint amber-tinted left edge marks rows that still need an assignment. */
+.request-row.request-row-actionable { background: linear-gradient(90deg, hsl(var(--primary) / .045), transparent 42%); }
+
+/* ---- Conflicts ---------------------------------------------------------------- */
+/* Nested record card inside the conflict callout; version chips are monospace
+   so hash-ish ids scan as data. */
+.conflict-card { border: 1px solid hsl(var(--border)); }
+
+/* ---- Buttons: destructive ------------------------------------------------------- */
+.mesh-button-danger { color: hsl(var(--destructive-foreground)); background: hsl(var(--destructive)); border-color: hsl(var(--destructive)); }
+.mesh-button-danger:hover { background: hsl(357 74% 39%); border-color: hsl(357 74% 39%); }
+.mesh-button-danger-outline { color: hsl(var(--destructive)); background: transparent; border-color: hsl(var(--destructive) / .55); }
+.mesh-button-danger-outline:hover { background: hsl(var(--destructive) / .09); }
+
+@keyframes mesh-ping { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .45; transform: scale(.82); } }
+@keyframes mesh-ring { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+@keyframes mesh-ring-pulse { 0% { opacity: .7; transform: scale(.9); } 70% { opacity: 0; transform: scale(1.35); } 100% { opacity: 0; transform: scale(1.35); } }
+
 @media (min-width: 768px) {
   .mesh-topbar { padding: 0 32px; }
   .mesh-modal-backdrop { align-items: center; padding: 20px; }
@@ -492,12 +768,27 @@
 }
 
 @keyframes mesh-reveal {
-  from { opacity: 0; transform: translateY(5px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; transform: translateY(8px) scale(.995); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
 @keyframes mesh-pulse {
   0%, 100% { opacity: .65; transform: scale(.9); }
   50% { opacity: 1; transform: scale(1); }
+}
+@keyframes mesh-flash {
+  from { opacity: 0; transform: translateY(-2px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes mesh-shimmer {
+  0% { background-position: -240px 0; }
+  100% { background-position: 240px 0; }
+}
+@keyframes mesh-draw {
+  to { stroke-dashoffset: 0; }
+}
+@keyframes mesh-scan {
+  0%, 100% { transform: translateX(-30%); opacity: 0; }
+  50% { transform: translateX(30%); opacity: 1; }
 }
 
 @media (max-width: 767px) {

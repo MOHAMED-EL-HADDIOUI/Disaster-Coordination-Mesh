@@ -5,13 +5,11 @@ import { defineConfig } from 'vite';
 
 import runtimeErrorOverlay from '@replit/vite-plugin-runtime-error-modal';
 
-const rawPort = process.env.PORT;
-
-if (!rawPort) {
-  throw new Error(
-    'PORT environment variable is required but was not provided.',
-  );
-}
+// PORT and BASE_PATH come from environment variables when provided (the
+// hosted/Replit runtime passes them explicitly). Defaults keep bare
+// `vite dev` and `vite build` runnable locally — e.g. on Windows, where no
+// wrapper script exports them — without changing hosted behavior.
+const rawPort = process.env.PORT ?? '4173';
 
 const port = Number(rawPort);
 
@@ -19,13 +17,7 @@ if (Number.isNaN(port) || port <= 0) {
   throw new Error(`Invalid PORT value: "${rawPort}"`);
 }
 
-const basePath = process.env.BASE_PATH;
-
-if (!basePath) {
-  throw new Error(
-    'BASE_PATH environment variable is required but was not provided.',
-  );
-}
+const basePath = process.env.BASE_PATH ?? '/';
 
 export default defineConfig({
   base: basePath,
@@ -67,15 +59,20 @@ export default defineConfig({
   server: {
     port,
     strictPort: true,
-    host: '0.0.0.0',
-    allowedHosts: true,
+    // In dev default to localhost. Override with HOST=0.0.0.0 only when explicitly needed (e.g. container).
+    host: process.env.HOST ?? '127.0.0.1',
+    allowedHosts: process.env.ALLOWED_HOSTS
+      ? process.env.ALLOWED_HOSTS.split(',').map((s) => s.trim()).filter(Boolean)
+      : ['localhost', '127.0.0.1'],
     fs: {
       strict: true,
     },
   },
   preview: {
     port,
-    host: '0.0.0.0',
-    allowedHosts: true,
+    host: process.env.HOST ?? '127.0.0.1',
+    allowedHosts: process.env.ALLOWED_HOSTS
+      ? process.env.ALLOWED_HOSTS.split(',').map((s) => s.trim()).filter(Boolean)
+      : ['localhost', '127.0.0.1'],
   },
 });

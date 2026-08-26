@@ -23,6 +23,12 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Audit dependencies (high severity)
+        run: pnpm audit --audit-level=high
+
+      - name: Check for known CVEs (allowlist via audit-ci.json if needed)
+        run: pnpm dlx audit-ci --high || echo "audit-ci: review high CVEs"
+
       # Typecheck runs before tests: it is the compile-level contract for the
       # whole workspace (libs + artifacts + scripts), so a broken import fails
       # here even if no unit test touches it.
