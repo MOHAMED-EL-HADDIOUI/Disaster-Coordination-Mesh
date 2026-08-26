@@ -1,0 +1,61 @@
+<svg width="240" height="240" viewBox="0 0 240 240" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title">
+<title>Disaster Coordination Mesh Logo</title>
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0%" stop-color="#0a0a0a"/>
+    <stop offset="100%" stop-color="#1a1a1a"/>
+  </linearGradient>
+  <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0%" stop-color="#f59e0b"/>
+    <stop offset="100%" stop-color="#eab308"/>
+  </linearGradient>
+  <linearGradient id="teal" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0%" stop-color="#14b8a6"/>
+    <stop offset="100%" stop-color="#06b6d4"/>
+  </linearGradient>
+  <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+    <feGaussianBlur stdDeviation="6" result="coloredBlur"/>
+    <feMerge><feMergeNode in="coloredBlur"/><feMergeNode in="SourceGraphic"/></feMerge>
+  </filter>
+</defs>
+<rect width="240" height="240" rx="48" fill="url(#bg)" stroke="rgba(255,255,255,0.08)" stroke-width="1.5"/>
+<!-- mesh rings -->
+<circle cx="120" cy="120" r="72" fill="none" stroke="rgba(245,158,11,0.14)" stroke-width="1" stroke-dasharray="4 8"/>
+<circle cx="120" cy="120" r="52" fill="none" stroke="rgba(20,184,166,0.18)" stroke-width="1" stroke-dasharray="3 6"/>
+<!-- central node -->
+<g filter="url(#glow)">
+  <circle cx="120" cy="120" r="26" fill="rgba(245,158,11,0.14)" stroke="url(#accent)" stroke-width="2"/>
+  <circle cx="120" cy="120" r="38" fill="none" stroke="rgba(245,158,11,0.18)" stroke-width="1"/>
+  <foreignObject x="108" y="108" width="24" height="24">
+    <div xmlns="http://www.w3.org/1999/xhtml" style="display:flex;align-items:center;justify-content:center;width:24px;height:24px;font-size:14px;">◈</div>
+  </foreignObject>
+  <text x="120" y="127" text-anchor="middle" font-family="monospace" font-size="13" font-weight="800" fill="#f59e0b">◈</text>
+</g>
+<!-- peer nodes -->
+<g>
+  <circle cx="48" cy="68" r="14" fill="#1f1f1f" stroke="#14b8a6" stroke-width="1.6"/>
+  <circle cx="48" cy="68" r="18" fill="none" stroke="rgba(20,184,166,0.22)"/>
+  <text x="48" y="73" text-anchor="middle" font-family="monospace" font-size="6.5" font-weight="700" fill="#e5e7eb">R</text>
+</g>
+<g>
+  <circle cx="192" cy="72" r="14" fill="#1f1f1f" stroke="#14b8a6" stroke-width="1.6"/>
+  <text x="192" y="77" text-anchor="middle" font-family="monospace" font-size="6.5" font-weight="700" fill="#e5e7eb">J</text>
+</g>
+<g>
+  <circle cx="192" cy="168" r="14" fill="#1f1f1f" stroke="#f59e0b" stroke-width="1.6"/>
+  <text x="192" y="173" text-anchor="middle" font-family="monospace" font-size="6.5" font-weight="700" fill="#e5e7eb">M</text>
+</g>
+<g>
+  <circle cx="48" cy="172" r="14" fill="#1f1f1f" stroke="rgba(255,255,255,0.2)" stroke-width="1.2" stroke-dasharray="3 3"/>
+  <text x="48" y="177" text-anchor="middle" font-family="monospace" font-size="6.5" fill="#9ca3af">⊕</text>
+</g>
+<!-- connections -->
+<g stroke-width="1.2" stroke-linecap="round" opacity="0.9">
+  <line x1="120" y1="120" x2="48" y2="68" stroke="rgba(20,184,166,0.55)" marker-end="url(#arrow)"/>
+  <line x1="120" y1="120" x2="192" y2="72" stroke="rgba(20,184,166,0.55)"/>
+  <line x1="120" y1="120" x2="192" y2="168" stroke="rgba(245,158,11,0.55)" stroke-dasharray="5 4"/>
+  <line x1="120" y1="120" x2="48" y2="172" stroke="rgba(255,255,255,0.18)" stroke-dasharray="3 5"/>
+</g>
+<!-- bottom label -->
+<text x="120" y="210" text-anchor="middle" font-family="monospace" font-size="7.5" letter-spacing="3.5" fill="rgba(255,255,255,0.42)" font-weight="700">DISASTER MESH</text>
+</svg>
